@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sin1st3rS0ulZ · PvP · Server Dev · Web Dev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#08070a;
+  --void-2:#100b0d;
+  --ash:#1a1215;
+  --ash-2:#241a1d;
+  --line:#3a2a2c;
+  --blood:#7a1522;
+  --ember:#ff4d3d;
+  --ember-2:#ff8156;
+  --amethyst:#8a4a8f;
+  --amethyst-2:#c07fc4;
+  --bone:#ece4d8;
+  --bone-dim:#a8988e;
+  --moon:#e7ddcb;
+  --display: 'Cinzel', serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);
+  color:var(--bone);
+  font-family:var(--mono);
+  overflow-x:hidden;
+  cursor:none;
+  -webkit-font-smoothing:antialiased;
+}
+@media (max-width:860px){
+  body{cursor:auto;}
+  .cursor-ring,.cursor-dot{display:none;}
+}
+::selection{background:var(--blood);color:var(--moon);}
+
+/* ---------- background layers ---------- */
+canvas#scene{position:fixed;inset:0;z-index:1;pointer-events:none;}
+.cinematic-overlay{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 35%, transparent 35%, rgba(8,7,10,.55) 85%),
+    linear-gradient(180deg, rgba(8,7,10,.65) 0%, rgba(8,7,10,.15) 18%, rgba(8,7,10,.3) 55%, rgba(8,7,10,.78) 100%);
+}
+.grain{
+  position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+canvas#fx{position:fixed;inset:0;z-index:6;pointer-events:none;}
+
+/* ---------- custom cursor ---------- */
+.cursor-ring{
+  position:fixed;top:0;left:0;width:28px;height:28px;border-radius:50%;
+  border:1.5px solid var(--ember);
+  box-shadow:0 0 16px rgba(255,77,61,.5);
+  transform:translate(-50%,-50%);pointer-events:none;z-index:9999;
+  transition:width .25s,height .25s,border-color .25s;
+  will-change:transform;
+}
+.cursor-dot{
+  position:fixed;top:0;left:0;width:4px;height:4px;border-radius:50%;
+  background:var(--moon);transform:translate(-50%,-50%);pointer-events:none;z-index:9999;
+  will-change:transform;
+}
+.cursor-ring.hover{width:54px;height:54px;border-color:var(--amethyst-2);box-shadow:0 0 24px rgba(192,127,196,.55);}
+.cursor-ring.down{width:20px;height:20px;}
+
+/* ---------- glass primitive ---------- */
+.glass{
+  background:linear-gradient(160deg, rgba(255,255,255,.035), rgba(255,255,255,.01));
+  backdrop-filter:blur(20px) saturate(120%);
+  -webkit-backdrop-filter:blur(20px) saturate(120%);
+  border:1px solid var(--line);
+  box-shadow:0 20px 60px -20px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+/* ---------- nav ---------- */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 34px;
+  background:rgba(8,7,10,.4);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.12em;
+  color:var(--moon);text-decoration:none;
+}
+.brand span{color:var(--ember);}
+.nav-links{display:flex;gap:28px;list-style:none;}
+.nav-links a{
+  color:var(--bone-dim);text-decoration:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  position:relative;padding-bottom:4px;
+}
+.nav-links a::after{
+  content:'';position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--ember);transition:width .35s ease;
+}
+.nav-links a:hover::after{width:100%;}
+.nav-links a:hover{color:var(--moon);}
+@media (max-width:700px){.nav-links{display:none;}}
+
+/* ---------- section shell ---------- */
+section{position:relative;z-index:5;padding:170px 8vw;}
+.eyebrow{
+  font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--ember-2);
+  display:flex;align-items:center;gap:12px;margin-bottom:18px;
+}
+.eyebrow::before{content:'';width:26px;height:1px;background:var(--ember-2);}
+h2{font-family:var(--display);font-size:clamp(34px,5vw,58px);font-weight:700;color:var(--moon);letter-spacing:.02em;}
+
+/* ---------- HERO ---------- */
+.hero{
+  min-height:100svh;display:flex;align-items:center;
+  padding:120px 8vw 80px;position:relative;
+}
+.hero-inner{
+  width:100%;max-width:1400px;margin:0 auto;
+  display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:20px;
+}
+@media (max-width:900px){.hero-inner{grid-template-columns:1fr;text-align:center;}}
+.hero-text .eyebrow{justify-content:flex-start;}
+@media (max-width:900px){.hero-text .eyebrow{justify-content:center;}}
+.hero h1{
+  font-family:var(--display);font-weight:900;
+  font-size:clamp(46px,8vw,104px);line-height:.95;letter-spacing:.01em;
+  color:var(--moon);
+  text-shadow:0 0 40px rgba(255,77,61,.25);
+}
+.hero h1 .glitch{position:relative;display:inline-block;color:var(--ember);}
+.hero-sub{
+  margin-top:22px;max-width:440px;color:var(--bone-dim);font-size:15px;line-height:1.75;
+}
+@media (max-width:900px){.hero-sub{margin-inline:auto;}}
+.hero-cta{display:flex;gap:16px;margin-top:38px;flex-wrap:wrap;}
+@media (max-width:900px){.hero-cta{justify-content:center;}}
+
+.btn{
+  font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  padding:15px 26px;border:1px solid var(--line);color:var(--bone);text-decoration:none;
+  background:rgba(255,255,255,.02);position:relative;overflow:hidden;isolation:isolate;
+  transition:border-color .3s,color .3s,transform .25s;display:inline-block;
+}
+.btn::before{
+  content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--blood),var(--ember));
+  transform:translateX(-101%);transition:transform .35s ease;
+}
+.btn:hover{border-color:transparent;color:var(--void);}
+.btn:hover::before{transform:translateX(0);}
+.btn.solid{background:linear-gradient(90deg,var(--blood),var(--ember));border-color:transparent;color:var(--void);}
+.btn.solid::before{display:none;}
+.ripple{
+  position:absolute;border-radius:50%;background:rgba(255,255,255,.5);
+  transform:scale(0);animation:rippleAnim .6s ease-out forwards;pointer-events:none;
+}
+@keyframes rippleAnim{to{transform:scale(2.6);opacity:0;}}
+
+.hero-model-hint{
+  position:absolute;bottom:28px;right:8vw;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--bone-dim);
+}
+@media (max-width:900px){.hero-model-hint{display:none;}}
+
+.scroll-cue{
+  position:absolute;bottom:34px;left:50%;transform:translateX(-50%);
+  font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--bone-dim);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.scroll-cue .line{width:1px;height:34px;background:linear-gradient(var(--ember),transparent);animation:cueflow 1.8s ease-in-out infinite;}
+@keyframes cueflow{0%{opacity:0;transform:scaleY(.4);transform-origin:top;}50%{opacity:1;}100%{opacity:0;transform:scaleY(1);transform-origin:top;}}
+
+/* ---------- reveal ---------- */
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);}
+.reveal.in{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:.1s;}
+.reveal-delay-2{transition-delay:.22s;}
+.reveal-delay-3{transition-delay:.34s;}
+
+/* ---------- BLADE / SCYTHE ---------- */
+.blade-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:26px;margin-top:50px;}
+@media (max-width:860px){.blade-grid{grid-template-columns:1fr;}}
+.glass-panel{padding:34px 32px;border-radius:2px;}
+.blade-text p{color:var(--bone-dim);font-size:15px;line-height:1.9;margin-bottom:20px;max-width:480px;}
+.tag-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;}
+.tag{
+  font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:8px 14px;
+  border:1px solid var(--line);color:var(--ember-2);
+}
+.stat{margin-bottom:24px;}
+.stat-top{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bone-dim);margin-bottom:8px;}
+.stat-top b{color:var(--moon);font-weight:500;}
+.bar{height:3px;background:var(--ash-2);position:relative;overflow:hidden;}
+.bar i{
+  position:absolute;left:0;top:0;bottom:0;width:0%;
+  background:linear-gradient(90deg,var(--blood),var(--ember));
+  transition:width 1.4s cubic-bezier(.16,.8,.2,1);
+}
+.bar.in i{width:var(--pct);}
+
+/* ---------- cards ---------- */
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px;}
+@media (max-width:900px){.card-grid{grid-template-columns:1fr;}}
+.card{
+  padding:32px 26px;position:relative;border-radius:2px;
+  transform-style:preserve-3d;transition:border-color .3s,box-shadow .3s;
+  will-change:transform;
+}
+.card:hover{border-color:var(--blood);box-shadow:0 20px 50px -20px rgba(122,21,34,.5);}
+.card .num{font-family:var(--display);font-size:13px;color:var(--ember-2);letter-spacing:.1em;}
+.card h3{font-family:var(--display);font-size:21px;color:var(--moon);margin:16px 0 12px;font-weight:700;}
+.card p{color:var(--bone-dim);font-size:13.5px;line-height:1.75;}
+
+.section-lede{color:var(--bone-dim);font-size:15px;line-height:1.9;max-width:600px;margin-top:22px;}
+
+/* ---------- footer / summon ---------- */
+footer{
+  padding:120px 8vw 50px;position:relative;z-index:5;
+  border-top:1px solid var(--line);
+}
+.summon-inner{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:40px;}
+.summon-text p{color:var(--bone-dim);max-width:420px;margin-top:16px;font-size:14.5px;line-height:1.8;}
+.contact-list{display:flex;flex-direction:column;gap:14px;}
+.contact-row{
+  display:flex;align-items:center;gap:14px;color:var(--bone);text-decoration:none;font-size:14px;
+  border-bottom:1px solid var(--line);padding-bottom:10px;min-width:280px;position:relative;
+}
+.contact-row .k{color:var(--bone-dim);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;width:80px;flex-shrink:0;}
+.contact-row .v{color:var(--moon);}
+.contact-row button{
+  background:none;border:none;color:var(--ember-2);font-family:var(--mono);font-size:11px;cursor:none;
+  margin-left:auto;letter-spacing:.08em;text-transform:uppercase;
+}
+.copy-toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ash);border:1px solid var(--blood);color:var(--moon);padding:12px 22px;
+  font-size:11px;letter-spacing:.1em;text-transform:uppercase;z-index:200;opacity:0;pointer-events:none;
+  transition:opacity .35s, transform .35s;
+}
+.copy-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.foot-bottom{
+  margin-top:90px;display:flex;justify-content:space-between;color:var(--bone-dim);font-size:10.5px;
+  letter-spacing:.08em;text-transform:uppercase;flex-wrap:wrap;gap:10px;
+}
+.magnetic{will-change:transform;}
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<div class="cinematic-overlay"></div>
+<div class="grain"></div>
+<canvas id="fx"></canvas>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-dot" id="cursorDot"></div>
+
+<nav>
+  <a href="#top" class="brand">SIN1ST3R<span>S0ULZ</span></a>
+  <ul class="nav-links">
+    <li><a href="#blade">Scythe</a></li>
+    <li><a href="#forge">Forge</a></li>
+    <li><a href="#sigil">Sigil</a></li>
+    <li><a href="#summon">Summon</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="eyebrow">Minecraft · PvP · Server &amp; Web Dev</div>
+      <h1>SIN1ST3R<br><span class="glitch">S0ULZ</span></h1>
+      <p class="hero-sub">I fight in ticks, not seconds. Scythe in hand, plugin in the other. I build the servers you play on and the sites that keep them alive.</p>
+      <div class="hero-cta">
+        <a href="#blade" class="btn magnetic">Watch me fight →</a>
+        <a href="#summon" class="btn solid magnetic">Hire the forge →</a>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span class="line"></span>the crescent waits</div>
+</section>
+
+<!-- BLADE / SCYTHE -->
+<section id="blade">
+  <div class="eyebrow reveal">01 / Combat</div>
+  <h2 class="reveal reveal-delay-1">The Scythe</h2>
+  <div class="blade-grid">
+    <div class="blade-text glass glass-panel reveal reveal-delay-2">
+      <p>PvP isn't luck. It's rhythm. I run scythe and no-debuff, reading cooldowns and closing gaps before the enemy resets. Every duel is a pattern I'm already three hits into.</p>
+      <p>Years of red-stone reflexes and hunger-bar math turned into muscle memory. I don't win because I'm lucky. I win because I've already seen the fight before it starts.</p>
+      <div class="tag-row">
+        <span class="tag">Scythe PvP</span>
+        <span class="tag">No-Debuff</span>
+        <span class="tag">Combo Control</span>
+        <span class="tag">Clutch 1v3s</span>
+      </div>
+    </div>
+    <div class="blade-stats glass glass-panel reveal reveal-delay-3">
+      <div class="stat">
+        <div class="stat-top"><span>Combo Control</span><b>94%</b></div>
+        <div class="bar" data-pct="94"><i style="--pct:94%"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-top"><span>Spacing &amp; Reads</span><b>90%</b></div>
+        <div class="bar" data-pct="90"><i style="--pct:90%"></i></div>
+      </div>
+      <div class="stat">
+        <div class="stat-top"><span>Clutch Factor</span><b>96%</b></div>
+        <div class="bar" data-pct="96"><i style="--pct:96%"></i></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FORGE -->
+<section id="forge">
+  <div class="eyebrow reveal">02 / Infrastructure</div>
+  <h2 class="reveal reveal-delay-1">The Forge</h2>
+  <p class="section-lede reveal reveal-delay-2">I design and run Minecraft servers end to end: plugin logic, network topology, and the unglamorous performance work that keeps a lobby at 20 TPS when two hundred players log in at once.</p>
+  <div class="card-grid">
+    <div class="card glass reveal">
+      <div class="num">01</div>
+      <h3>Custom Plugins</h3>
+      <p>Paper &amp; Spigot plugins built from scratch: custom combat tweaks, economy systems, minigame logic, and admin tooling tailored to how the server actually plays.</p>
+    </div>
+    <div class="card glass reveal reveal-delay-1">
+      <div class="num">02</div>
+      <h3>Anti-Cheat &amp; Security</h3>
+      <p>Movement and combat verification, exploit patching, and permission architecture that keeps reach-hackers and duplication bugs out of your economy.</p>
+    </div>
+    <div class="card glass reveal reveal-delay-2">
+      <div class="num">03</div>
+      <h3>Network Architecture</h3>
+      <p>Velocity/BungeeCord proxy setups, cross-server data sync, and TPS-first optimization so the network scales without the lag spikes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SIGIL -->
+<section id="sigil">
+  <div class="eyebrow reveal">03 / Web</div>
+  <h2 class="reveal reveal-delay-1">The Sigil</h2>
+  <p class="section-lede reveal reveal-delay-2">A server is only as alive as the site around it. I build the storefronts, dashboards, and Discord integrations that turn a server IP into a community.</p>
+  <div class="card-grid">
+    <div class="card glass reveal">
+      <div class="num">01</div>
+      <h3>Store &amp; Donor Pages</h3>
+      <p>Fast, secure storefronts with rank tiers, gift purchases, and checkout flows that don't feel like an afterthought.</p>
+    </div>
+    <div class="card glass reveal reveal-delay-1">
+      <div class="num">02</div>
+      <h3>Live Dashboards</h3>
+      <p>Real-time player counts, leaderboards, and embedded live maps so players can scout the world before they log in.</p>
+    </div>
+    <div class="card glass reveal reveal-delay-2">
+      <div class="num">03</div>
+      <h3>Discord Integration</h3>
+      <p>Bots that sync ranks, verify accounts, and pipe in-game events straight into your server's Discord with no manual bridging.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SUMMON -->
+<footer id="summon">
+  <div class="eyebrow reveal">04 / Contact</div>
+  <div class="summon-inner">
+    <div class="summon-text reveal reveal-delay-1">
+      <h2>Summon Me</h2>
+      <p>Server needs a developer? Duel needs an opponent? Open a line and I'll answer.</p>
+    </div>
+    <div class="contact-list glass glass-panel reveal reveal-delay-2">
+      <div class="contact-row">
+        <span class="k">IGN</span><span class="v">Sin1st3rS0ulZ</span>
+        <button class="magnetic" data-copy="Sin1st3rS0ulZ">Copy</button>
+      </div>
+      <div class="contact-row">
+        <span class="k">Discord</span><span class="v">jungejangali</span>
+        <button class="magnetic" data-copy="jungejangali">Copy</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© Sin1st3rS0ulZ · forged in the overworld</span>
+    <span>PvP · Server Dev · Web Dev</span>
+  </div>
+</footer>
+
+<div class="copy-toast" id="copyToast">copied to clipboard</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   CUSTOM CURSOR
+============================================================ */
+const ring = document.getElementById('cursorRing');
+const dot  = document.getElementById('cursorDot');
+let mouseX = innerWidth/2, mouseY = innerHeight/2;
+let ringX = mouseX, ringY = mouseY;
+
+addEventListener('mousemove', (e)=>{
+  mouseX = e.clientX; mouseY = e.clientY;
+  dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%,-50%)`;
+});
+addEventListener('mousedown', ()=> ring.classList.add('down'));
+addEventListener('mouseup', ()=> ring.classList.remove('down'));
+
+document.querySelectorAll('a, button, .card, .contact-row').forEach(el=>{
+  el.addEventListener('mouseenter', ()=> ring.classList.add('hover'));
+  el.addEventListener('mouseleave', ()=> ring.classList.remove('hover'));
+});
+
+function cursorLoop(){
+  ringX += (mouseX - ringX) * 0.16;
+  ringY += (mouseY - ringY) * 0.16;
+  ring.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%,-50%)`;
+  requestAnimationFrame(cursorLoop);
+}
+cursorLoop();
+
+/* ============================================================
+   MAGNETIC BUTTONS + RIPPLE
+============================================================ */
+document.querySelectorAll('.magnetic').forEach(el=>{
+  el.addEventListener('mousemove', (e)=>{
+    const r = el.getBoundingClientRect();
+    const relX = e.clientX - (r.left + r.width/2);
+    const relY = e.clientY - (r.top + r.height/2);
+    el.style.transform = `translate(${relX*0.28}px, ${relY*0.35}px)`;
+  });
+  el.addEventListener('mouseleave', ()=>{
+    el.style.transform = 'translate(0,0)';
+  });
+});
+
+document.querySelectorAll('.btn').forEach(el=>{
+  el.addEventListener('click', (e)=>{
+    const r = el.getBoundingClientRect();
+    const span = document.createElement('span');
+    span.className = 'ripple';
+    span.style.left = (e.clientX - r.left - 8) + 'px';
+    span.style.top = (e.clientY - r.top - 8) + 'px';
+    span.style.width = span.style.height = '16px';
+    el.appendChild(span);
+    setTimeout(()=> span.remove(), 650);
+  });
+});
+
+/* ============================================================
+   TILT CARDS
+============================================================ */
+document.querySelectorAll('.card').forEach(el=>{
+  el.addEventListener('mousemove', (e)=>{
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left)/r.width - 0.5;
+    const py = (e.clientY - r.top)/r.height - 0.5;
+    el.style.transform = `perspective(700px) rotateX(${-py*10}deg) rotateY(${px*10}deg) translateZ(6px)`;
+  });
+  el.addEventListener('mouseleave', ()=>{
+    el.style.transform = 'perspective(700px) rotateX(0) rotateY(0)';
+  });
+});
+
+/* ============================================================
+   SCROLL REVEAL
+============================================================ */
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(en=>{
+    if(en.isIntersecting){
+      en.target.classList.add('in');
+      io.unobserve(en.target);
+    }
+  });
+},{threshold:0.2});
+document.querySelectorAll('.reveal, .bar').forEach(el=> io.observe(el));
+
+/* ============================================================
+   COPY TO CLIPBOARD
+============================================================ */
+const toast = document.getElementById('copyToast');
+let toastTimer;
+document.querySelectorAll('[data-copy]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const text = btn.getAttribute('data-copy');
+    if(navigator.clipboard){ navigator.clipboard.writeText(text).catch(()=>{}); }
+    toast.textContent = text + ' · copied';
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toast.classList.remove('show'), 1600);
+  });
+});
+
+/* ============================================================
+   CURSOR EMBER PARTICLES + SLASH TRAIL (2D canvas)
+============================================================ */
+const fx = document.getElementById('fx');
+const fxCtx = fx.getContext('2d');
+function resizeFx(){ fx.width = innerWidth; fx.height = innerHeight; }
+resizeFx();
+addEventListener('resize', resizeFx);
+
+let particles = [];
+let trail = [];
+let lastMouseT = performance.now();
+let lastMX = mouseX, lastMY = mouseY;
+
+addEventListener('mousemove', (e)=>{
+  const now = performance.now();
+  const dt = Math.max(now - lastMouseT, 1);
+  const vx = (e.clientX - lastMX)/dt, vy = (e.clientY - lastMY)/dt;
+  const speed = Math.hypot(vx,vy);
+
+  trail.push({x:e.clientX, y:e.clientY, t:now});
+  if(trail.length > 16) trail.shift();
+
+  if(Math.random() < 0.5){
+    particles.push({
+      x:e.clientX + (Math.random()-0.5)*10,
+      y:e.clientY + (Math.random()-0.5)*10,
+      vx:(Math.random()-0.5)*0.4,
+      vy:-0.3 - Math.random()*0.6,
+      life:1, size:1.5 + Math.random()*2.2,
+      hue: Math.random() < 0.7 ? 0 : 1
+    });
+  }
+  if(speed > 1.1){
+    for(let i=0;i<3;i++){
+      particles.push({
+        x:e.clientX, y:e.clientY,
+        vx:(Math.random()-0.5)*speed*1.6,
+        vy:(Math.random()-0.5)*speed*1.6,
+        life:1, size:1.2+Math.random()*2, hue:0
+      });
+    }
+  }
+  lastMX = e.clientX; lastMY = e.clientY; lastMouseT = now;
+});
+
+function burst(x,y,n){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2;
+    const sp = 1 + Math.random()*3.5;
+    particles.push({
+      x,y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+      life:1, size:1.5+Math.random()*2.6, hue: Math.random()<0.6?0:1
+    });
+  }
+}
+addEventListener('mousedown', (e)=> burst(e.clientX, e.clientY, 20));
+
+function drawFx(){
+  fxCtx.clearRect(0,0,fx.width,fx.height);
+  fxCtx.globalCompositeOperation = 'lighter';
+
+  const now = performance.now();
+  trail = trail.filter(p => now - p.t < 160);
+  for(let i=1;i<trail.length;i++){
+    const a = trail[i-1], b = trail[i];
+    const age = (now - b.t)/160;
+    const alpha = Math.max(0, 1-age)*0.55;
+    if(alpha <= 0) continue;
+    const grad = fxCtx.createLinearGradient(a.x,a.y,b.x,b.y);
+    grad.addColorStop(0,`rgba(255,120,90,0)`);
+    grad.addColorStop(1,`rgba(255,150,110,${alpha})`);
+    fxCtx.strokeStyle = grad;
+    fxCtx.lineWidth = 2.4;
+    fxCtx.lineCap = 'round';
+    fxCtx.beginPath();
+    fxCtx.moveTo(a.x,a.y);
+    fxCtx.lineTo(b.x,b.y);
+    fxCtx.stroke();
+  }
+
+  particles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.98; p.vy *= 0.98;
+    p.life -= 0.014;
+  });
+  particles = particles.filter(p=> p.life > 0);
+  particles.forEach(p=>{
+    const c = p.hue === 0 ? `255,90,70` : `190,120,190`;
+    fxCtx.fillStyle = `rgba(${c},${p.life*0.85})`;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x,p.y,p.size*p.life+0.4,0,Math.PI*2);
+    fxCtx.fill();
+  });
+
+  fxCtx.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(drawFx);
+}
+drawFx();
+
+/* ============================================================
+   ATMOSPHERIC 3D BACKGROUND (no character, just mood):
+   drifting embers, a glowing ground sigil, soft red/black fog
+============================================================ */
+const sceneCanvas = document.getElementById('scene');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x08070a, 0.026);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, 0.1, 200);
+camera.position.set(0, 6, 16);
+
+const renderer = new THREE.WebGLRenderer({ canvas: sceneCanvas, antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+function fitRenderer(){
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+}
+fitRenderer();
+addEventListener('resize', fitRenderer);
+
+// lighting
+scene.add(new THREE.AmbientLight(0x3a2026, 1.1));
+const emberLight = new THREE.PointLight(0xff5a3d, 2.6, 70);
+emberLight.position.set(-9, 10, 6);
+scene.add(emberLight);
+const amethystLight = new THREE.PointLight(0xa860b0, 1.4, 70);
+amethystLight.position.set(9, 6, -6);
+scene.add(amethystLight);
+const rim = new THREE.DirectionalLight(0xffffff, 0.35);
+rim.position.set(0, 12, -10);
+scene.add(rim);
+
+// ground
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(32, 48),
+  new THREE.MeshStandardMaterial({ color:0x0b0709, roughness:0.6, metalness:0.3 })
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+// glowing sigil rings on the ground
+const ring1 = new THREE.Mesh(
+  new THREE.RingGeometry(3.6, 3.75, 64),
+  new THREE.MeshBasicMaterial({ color:0xff4d3d, transparent:true, opacity:0.32, side:THREE.DoubleSide })
+);
+ring1.rotation.x = -Math.PI/2; ring1.position.y = 0.02;
+scene.add(ring1);
+const ring2 = new THREE.Mesh(
+  new THREE.RingGeometry(4.3, 4.4, 64),
+  new THREE.MeshBasicMaterial({ color:0xc07fc4, transparent:true, opacity:0.2, side:THREE.DoubleSide })
+);
+ring2.rotation.x = -Math.PI/2; ring2.position.y = 0.02;
+scene.add(ring2);
+
+// wide-field drifting embers
+const ambientMotes = [];
+const ambientGeo = new THREE.SphereGeometry(0.055, 5, 5);
+for(let i=0;i<80;i++){
+  const isEmber = Math.random() < 0.72;
+  const mat = new THREE.MeshBasicMaterial({ color: isEmber?0xff7a52:0xc884cc, transparent:true, opacity:0.6 });
+  const m = new THREE.Mesh(ambientGeo, mat);
+  m.position.set((Math.random()-0.5)*42, Math.random()*18, (Math.random()-0.5)*42);
+  m.userData = { spd:0.15+Math.random()*0.3, ph:Math.random()*Math.PI*2 };
+  scene.add(m);
+  ambientMotes.push(m);
+}
+
+// slow orbiting embers around the central sigil for depth
+const orbitMotes = [];
+const orbitGeo = new THREE.OctahedronGeometry(0.09,0);
+for(let i=0;i<16;i++){
+  const isEmber = i%2===0;
+  const mat = new THREE.MeshStandardMaterial({ color:isEmber?0xff5a3d:0x8a4a8f, emissive:isEmber?0xff5a3d:0x8a4a8f, emissiveIntensity:1.3, roughness:0.4 });
+  const m = new THREE.Mesh(orbitGeo, mat);
+  const radius = 4.6 + Math.random()*2.2;
+  const angle = Math.random()*Math.PI*2;
+  const height = 1 + Math.random()*5;
+  m.position.set(Math.cos(angle)*radius, height, Math.sin(angle)*radius);
+  m.userData = { angle, radius, height, sp:0.15+Math.random()*0.25, ph:Math.random()*Math.PI*2 };
+  scene.add(m);
+  orbitMotes.push(m);
+}
+
+/* ---- gentle scroll-driven camera drift (no character to follow anymore) ---- */
+const sectionIds = ['top','blade','forge','sigil','summon'];
+const sectionEls = sectionIds.map(id=> document.getElementById(id));
+const CAMKF = [
+  { cam:[0,6,16],   look:[0,3,0] },
+  { cam:[-6,5.5,12],look:[0,3.5,0] },
+  { cam:[6,6.5,13], look:[0,3,0] },
+  { cam:[0,5.5,10], look:[1.5,3,0] },
+  { cam:[0,6.5,17], look:[0,2.5,0] }
+];
+
+function computeSceneT(){
+  const vh = innerHeight;
+  const viewportCenter = vh/2;
+  const centers = sectionEls.map(el=>{
+    const r = el.getBoundingClientRect();
+    return r.top + r.height/2;
+  });
+  if(viewportCenter <= centers[0]) return 0;
+  for(let i=0;i<centers.length-1;i++){
+    if(viewportCenter >= centers[i] && viewportCenter <= centers[i+1]){
+      const span = centers[i+1]-centers[i];
+      const local = span!==0 ? (viewportCenter-centers[i])/span : 0;
+      return i + Math.min(Math.max(local,0),1);
+    }
+  }
+  return centers.length-1;
+}
+function smoothstep(x){ return x*x*(3-2*x); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+let curT = 0;
+let targetMX = 0, targetMY = 0, curMX = 0, curMY = 0;
+addEventListener('mousemove', (e)=>{
+  targetMX = (e.clientX/innerWidth)*2-1;
+  targetMY = (e.clientY/innerHeight)*2-1;
+});
+
+const clock = new THREE.Clock();
+
+function animate(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.getElapsedTime();
+
+  const targetT = computeSceneT();
+  curT += (targetT - curT) * 0.05;
+  const i = Math.min(Math.floor(curT), CAMKF.length-2);
+  const f = smoothstep(Math.min(Math.max(curT - i, 0), 1));
+  const a = CAMKF[i], b = CAMKF[i+1];
+
+  const camX = lerp(a.cam[0], b.cam[0], f);
+  const camY = lerp(a.cam[1], b.cam[1], f);
+  const camZ = lerp(a.cam[2], b.cam[2], f);
+  const lookX = lerp(a.look[0], b.look[0], f);
+  const lookY = lerp(a.look[1], b.look[1], f);
+  const lookZ = lerp(a.look[2], b.look[2], f);
+
+  curMX += (targetMX - curMX) * 0.05;
+  curMY += (targetMY - curMY) * 0.05;
+
+  camera.position.set(camX + curMX*0.7, camY + curMY*0.35, camZ);
+  camera.lookAt(lookX, lookY, lookZ);
+
+  orbitMotes.forEach(m=>{
+    const d = m.userData;
+    d.angle += dt*d.sp;
+    m.position.x = Math.cos(d.angle)*d.radius;
+    m.position.z = Math.sin(d.angle)*d.radius;
+    m.position.y = d.height + Math.sin(t*1.1+d.ph)*0.3;
+    m.material.emissiveIntensity = 0.9 + Math.sin(t*2.4+d.ph)*0.4;
+  });
+
+  ambientMotes.forEach(m=>{
+    const d = m.userData;
+    m.position.y += Math.sin(t*d.spd + d.ph)*0.003;
+    m.position.x += Math.cos(t*d.spd*0.6 + d.ph)*0.002;
+  });
+
+  emberLight.position.x = Math.sin(t*0.3)*10 - 4;
+  amethystLight.position.x = Math.cos(t*0.25)*10 + 4;
+  ring1.rotation.z += dt*0.05;
+  ring2.rotation.z -= dt*0.035;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+})();
+</script>
+</body>
+</html>
